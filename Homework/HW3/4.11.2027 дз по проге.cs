@@ -1,332 +1,415 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
-namespace Program
+
+namespace ConsoleApp
 {
     class Program
     {
-        static void Main(string[] args)
+        static void Main()
         {
-            DeliveryService service = new DeliveryService(0);
+            DeliveryService service = new DeliveryService();
+            int courierId = 1;
+            int orderId = 1;
+
 
             while (true)
             {
-                Console.WriteLine();
-                Console.WriteLine("1. Нанять курьера");
-                Console.WriteLine("2. Уволить курьера");
-                Console.WriteLine("3. Создать заказ");
-                Console.WriteLine("4. Назначить заказ курьеру");
-                Console.WriteLine("5. Отправить курьера");
-                Console.WriteLine("6. Завершить день");
-                Console.WriteLine("7. Показать курьеров");
-                Console.WriteLine("8. Показать заказы");
-                Console.WriteLine("0. Выход");
+                Console.WriteLine("\n1. Нанять курьера\n2. Уволить курьера\n3. Создать заказ");
+                Console.WriteLine("4. Назначить заказ курьеру\n5. Завершить день");
+                Console.WriteLine("6. Показать курьеров\n7. Показать заказы");
+                Console.WriteLine("8. Повысить зарплату\n9. Изменить параметры курьера");
+                Console.WriteLine("10. Показать статистику компании\n0. Выход");
                 Console.Write("Выберите действие: ");
                 string choice = Console.ReadLine();
+                if (choice == "0") return;
 
-                if (choice == "0" || choice == null)
-                {
-                    break;
-                }
 
-                switch (choice)
+                try
                 {
-                    case "1":
+                    if (choice == "1")
+                    {
                         Console.Write("Имя: ");
                         string name = Console.ReadLine();
-                        Console.Write("Грузоподъёмность (кг): ");
-                        float maxWeight = float.Parse(Console.ReadLine());
-                        Console.Write("Скорость (км/ч): ");
-                        float speed = float.Parse(Console.ReadLine());
+                        Console.Write("Допустимый вес (кг): ");
+                        decimal weight = decimal.Parse(Console.ReadLine());
+                        Console.Write("Скорость (м/с): ");
+                        decimal speed = decimal.Parse(Console.ReadLine());
                         Console.Write("Зарплата за день: ");
-                        float salary = float.Parse(Console.ReadLine()); 
-                        service.HireCourier(name, maxWeight, speed, salary);
-                        break;
-                    case "2":
-                        Console.Write("ID курьера: ");
-                        int fireId = int.Parse(Console.ReadLine());
-                        service.FireCourier(fireId);
-                        break;
-                    case "3":
-                        Console.Write("ID клиента: ");
-                        int clientId = int.Parse(Console.ReadLine());
-                        Console.Write("Адрес: ");
-                        string address = Console.ReadLine();
-                        Console.Write("Расстояние (км): ");
-                        float distance = float.Parse(Console.ReadLine());
-                        Console.Write("Вес (кг): ");
-                        float weight = float.Parse(Console.ReadLine());
-                        Console.Write("Приоритет (1 — обычный, 2 — экспресс, 3 — срочный): ");
-                        int priorityNum = int.Parse(Console.ReadLine());
+                        decimal salary = decimal.Parse(Console.ReadLine());
+                        Courier courier = new Courier(courierId, name, weight, speed, salary);
+                        service.couriers.Add(courier);
+                        courierId++;
+                        Console.WriteLine($"Курьер нанят. ID: {courier.courier_id}");
+                    }
+                    else if (choice == "3")
 
-                        service.CreateOrder(clientId, address, distance, weight, priorityNum);
-                        break;
-                    case "4":
-                        Console.Write("ID заказа: ");
-                        int orderId = int.Parse(Console.ReadLine());
+
+                    
+                    
+                    
+                    {
+                        foreach (KeyValuePair<string, decimal> city in service.database)
+                            Console.WriteLine($"{city.Key}: {city.Value} м");
+                        Console.Write("Название заказа: ");
+                        string name = Console.ReadLine();
+                        Console.Write("Город доставки: ");
+                        string address = Console.ReadLine();
+                        if (address == null || !service.database.ContainsKey(address))
+                        {
+                            Console.WriteLine("Такого города нет в базе");
+                            continue;
+                        }
+                        Console.Write("Вес (кг): ");
+                        decimal weight = decimal.Parse(Console.ReadLine());
+                        Console.Write("Приоритет (LITE или EXTREME): ");
+                        string priority = Console.ReadLine();
+                        Order order = new Order(orderId, name, address, weight, priority);
+                        service.orders.Add(order);
+                        orderId++;
+                        Console.WriteLine($"Заказ создан. ID: {order.order_id}");
+                    }
+                    else if (choice == "5") service.EndDay();
+                    else if (choice == "6")
+                    {
+                        foreach (Courier courier in service.couriers) Console.WriteLine(courier);
+                    }
+                    else if (choice == "7") service.ShowOrders();
+                    else if (choice == "10") service.ShowCompanyStatistics();
+                    else if (choice == "2" || choice == "4" || choice == "8" || choice == "9")
+                    {
                         Console.Write("ID курьера: ");
-                        int assignCourierId = int.Parse(Console.ReadLine());
-                        service.AssignOrder(orderId, assignCourierId);
-                        break;
-                    case "5":
-                        Console.Write("ID курьера: ");
-                        int sendCourierId = int.Parse(Console.ReadLine());
-                        service.SendCourier(sendCourierId);
-                        break;
-                    case "6":
-                        service.EndDay();
-                        break;
-                    case "7":
-                        service.ShowCouriers();
-                        break;
-                    case "8":
-                        service.ShowOrders();
-                        break;
-                    default:
-                        Console.WriteLine("Нет такого пункта меню.");
-                        break;
+                        int id = int.Parse(Console.ReadLine());
+                        Courier courier = null;
+                        foreach (Courier item in service.couriers)
+                            if (item.courier_id == id) courier = item;
+                        if (courier == null)
+                        {
+                            Console.WriteLine("Курьер не найден");
+                            continue;
+                        }
+
+
+                        if (choice == "2") service.FireCourier(courier);
+                        else if (choice == "4")
+                        {
+                            Console.Write("ID заказа: ");
+                            int idOrder = int.Parse(Console.ReadLine());
+                            Order order = null;
+                            foreach (Order item in service.orders)
+                                if (item.order_id == idOrder) order = item;
+                            if (order == null)
+                            {
+                                Console.WriteLine("Заказ не найден");
+                                continue;
+                            }
+                            service.AssignCourier(courier, order);
+                        }
+                        else if (choice == "8")
+                        {
+                            Console.Write("Новая зарплата: ");
+                            decimal salary = decimal.Parse(Console.ReadLine());
+                            service.IncreaseSalary(courier, salary);
+                        }
+                        else if (choice == "9")
+                        {
+                            string name = courier.name;
+                            decimal weight = courier.weight;
+                            decimal speed = courier.speed;
+                            Console.WriteLine("1. Имя\n2. Допустимый вес\n3. Скорость");
+                            string parameter = Console.ReadLine();
+                            Console.Write("Новое значение: ");
+                            if (parameter == "1") name = Console.ReadLine();
+                            else if (parameter == "2") weight = decimal.Parse(Console.ReadLine());
+                            else if (parameter == "3") speed = decimal.Parse(Console.ReadLine());
+                            else
+                            {
+                                Console.WriteLine("Такого параметра нет");
+                                continue;
+                            }
+                            service.UpdateCourierParameters(courier, name, weight, speed);
+                        }
+                    }
+                    else Console.WriteLine("Такого пункта меню нет");
+                }
+                catch (Exception error)
+                {
+                    Console.WriteLine($"Ошибка: {error.Message}");
                 }
             }
         }
     }
-    enum OrderPriority
-    {
-        STANDARD = 1,
-        EXPRESS = 2,
-        URGENT = 3
-    }
-    enum OrderStatus
-    {
-        PENDING,
-        ASSIGNED,
-        IN_TRANSIT,
-        DELIVERED
-    }
-    enum CourierStatus
-    {
-        AVAILABLE,
-        BUSY,
-        OFF_DUTY
-    }
+
 
     class Courier
     {
-        private int id;
-        private string name;
-        private float maxWeight;
-        private float speed;
-        private float salary;
-        private CourierStatus status;
-        private float remainingTime;
-        public List<Order> assignedOrders = new List<Order>();
+        public int courier_id;
+        public string name;
+        public decimal weight;
+        public decimal speed;
+        public string status = "AVAILABLE";
+        public decimal salary;
+        public decimal day_earned;
+        public int completed_orders;
+        public Order current_order;
 
-        public int Id { get { return id; } }
-        public string Name { get { return name; } }
-        public float MaxWeight { get { return maxWeight; } }
-        public float Speed { get { return speed; } }
-        public float Salary { get { return salary; } }
-        public CourierStatus Status
-        {
-            get { return status; }
-            set { status = value; }
-        }
 
-        public Courier(int id, string name, float maxWeight, float speed, float salary)
+        public Courier(int id, string name, decimal weight, decimal speed, decimal salary)
         {
-            this.id = id;
+            if (string.IsNullOrWhiteSpace(name) || weight <= 0 || speed <= 0 || salary < 0)
+                throw new ArgumentException("Некорректные параметры курьера");
+
+
+            courier_id = id;
             this.name = name;
-            this.maxWeight = maxWeight;
+            this.weight = weight;
             this.speed = speed;
             this.salary = salary;
-            this.status = CourierStatus.AVAILABLE;
-            this.remainingTime = 0;
         }
 
-        public bool CanTakeOrder(Order order)
+
+        public async Task StartDelivery(int time, decimal payment, Order order)
         {
-            if (order == null || status != CourierStatus.AVAILABLE)
-            {
-                return false;
-            }
+            current_order = order;
+            status = "BUSY";
+            order.status = "IN_DELIVERY";
 
-            float currentWeight = order.Weight;
-            foreach (Order item in assignedOrders)
-            {
-                currentWeight += item.Weight;
-            }
 
-            if (currentWeight <= maxWeight) return true;
-            else return false;
+            await Task.Delay(time);
+
+
+            lock (this)
+            {
+                if (current_order != order) return;
+
+
+                day_earned += payment;
+                completed_orders++;
+                order.status = "DELIVERED";
+                current_order = null;
+                status = "AVAILABLE";
+                Console.WriteLine($"Заказ {order.name} доставлен, курьер {name} свободен");
+            }
         }
 
-        public float Dispatch()
-        {
-            if (status != CourierStatus.AVAILABLE || assignedOrders.Count == 0)
-            {
-                return 0;
-            }
-
-            float totalDistance = 0;
-            foreach (Order order in assignedOrders)
-            {
-                totalDistance += order.Distance;
-                order.Status = OrderStatus.IN_TRANSIT;
-            }
-
-            remainingTime = totalDistance / speed;
-            status = CourierStatus.BUSY;
-
-            return remainingTime;
-        }
-
-        public void FinishDelivery()
-        {
-            if (status != CourierStatus.BUSY) return;
-
-            foreach (Order order in assignedOrders)
-            {
-                order.Status = OrderStatus.DELIVERED;
-            }
-
-            assignedOrders.Clear();
-            remainingTime = 0;
-            status = CourierStatus.AVAILABLE;
-        }
 
         public override string ToString()
         {
-            return $"ID: {id}, Имя: {name}, Статус: {status}, Заказов: {assignedOrders.Count}";
-        }
-
-        public override bool Equals(object obj)
-        {
-            if (obj is Courier other)
-            {
-                return this.id == other.id;
-            }
-            return false;
-        }
-
-        public override int GetHashCode()
-        {
-            return id.GetHashCode();
+            return $"Курьер {courier_id}: {name}, статус: {status}, вес: {weight}, скорость: {speed}, зарплата: {salary}, заработано: {day_earned}";
         }
     }
+
 
     class Order
     {
-        private int id;
-        private int clientId;
-        private string destination;
-        private float distance;
-        private float weight;
-        private OrderPriority priority;
-        private OrderStatus status;
-        private float reward;
-        public bool isPaid = false;
+        public int order_id;
+        public string name;
+        public string address;
+        public string status = "WAITING";
+        public decimal weight;
+        public string priority;
 
-        public int Id { get { return id; } }
-        public float Distance { get { return distance; } }
-        public float Weight { get { return weight; } }
-        public float Reward { get { return reward; } }
-        public OrderStatus Status
-        {
-            get { return status; }
-            set { status = value; }
-        }
 
-        public Order(int id, int clientId, string destination, float distance, float weight, OrderPriority priority)
+        public Order(int id, string name, string address, decimal weight, string priority)
         {
-            this.id = id;
-            this.clientId = clientId;
-            this.destination = destination;
-            this.distance = distance;
+            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(address) || weight <= 0)
+                throw new ArgumentException("Некорректные параметры заказа");
+            if (priority != "LITE" && priority != "EXTREME")
+                throw new ArgumentException("Такого приоритета нет");
+
+
+            order_id = id;
+            this.name = name;
+            this.address = address;
             this.weight = weight;
             this.priority = priority;
-            this.status = OrderStatus.PENDING;
-            CalculateReward(100);
         }
 
-        public void CalculateReward(float baseRate)
-        {
-            reward = baseRate + (weight * 30 + distance * 15) * (int)priority;
-        }
 
         public override string ToString()
         {
-            return $"ID: {id}, Клиент: {clientId}, Адрес: {destination}, Вес: {weight} кг, Приоритет: {priority}, Статус: {status}, Стоимость: {reward}";
-        }
-
-        public override bool Equals(object obj)
-        {
-            if (obj is Order other)
-            {
-                return this.id == other.id;
-            }
-            return false;
-        }
-
-        public override int GetHashCode()
-        {
-            return id.GetHashCode();
+            return $"Заказ {order_id}: {name}, адрес: {address}, вес: {weight}, приоритет: {priority}, статус: {status}";
         }
     }
 
+
+
+
+
+
     class DeliveryService
     {
-        private float balance;
-        private float profit;
-        private int nextCourierId = 1;
-        private int nextOrderId = 1;
-
         public List<Courier> couriers = new List<Courier>();
         public List<Order> orders = new List<Order>();
-
-        public DeliveryService(float startBalance)
+        public decimal total_balance = 100000;
+        public Dictionary<string, decimal> database = new Dictionary<string, decimal>()
         {
-            balance = startBalance;
-            profit = 0;
+            { "Москва", 100 },
+            { "Тула", 200 },
+            { "Казань", 300 },
+            { "Санкт-Петербург", 400 },
+            { "Новосибирск", 500 },
+            { "Екатеринбург", 600 },
+            { "Нижний Новгород", 700 },
+            { "Самара", 800 },
+            { "Омск", 900 },
+            { "Челябинск", 1000 }
+        };
+
+
+        public Task AssignCourier(Courier courier, Order order)
+        {
+            lock (courier)
+            {
+                if (!couriers.Contains(courier) || !orders.Contains(order))
+                {
+                    Console.WriteLine("Курьер или заказ не найден");
+                    return Task.CompletedTask;
+                }
+                if (courier.status == "BUSY" || order.status != "WAITING" || order.weight > courier.weight)
+                {
+                    Console.WriteLine("Нельзя назначить курьера на этот заказ");
+                    return Task.CompletedTask;
+                }
+                if (!database.ContainsKey(order.address))
+                {
+                    Console.WriteLine("Такого города нет в базе");
+                    return Task.CompletedTask;
+                }
+
+
+                decimal payment = database[order.address] * 10 + order.weight * 50;
+                if (order.priority == "EXTREME") payment *= 1.2m;
+                payment = Math.Round(payment, 2);
+                if (payment > decimal.MaxValue - courier.day_earned)
+                {
+                    Console.WriteLine("Слишком большой заработок: сначала завершите день");
+                    return Task.CompletedTask;
+                }
+                int time = (int)(database[order.address] / courier.speed * 1000);
+                Console.WriteLine($"Курьер {courier.name} отправился с заказом {order.name}, стоимость: {payment} руб.");
+                return courier.StartDelivery(time, payment, order);
+            }
         }
 
-        public void HireCourier(string name, float maxWeight, float speed, float salary)
+
+        public void EndDay()
         {
-            if (maxWeight <= 0 || speed <= 0 || salary < 0)
+            decimal payment = 0;
+            foreach (Courier courier in couriers)
             {
-                Console.WriteLine("Характеристики курьера НЕдопустимы.");
+                lock (courier)
+                {
+                    if (courier.status == "BUSY")
+                    {
+                        Console.WriteLine("Сначала дождитесь завершения доставок");
+                        return;
+                    }
+                    payment += courier.salary + courier.day_earned;
+                }
+            }
+            if (payment > total_balance)
+            {
+                Console.WriteLine("Недостаточно денег для выплат");
                 return;
             }
 
-            Courier newCourier = new Courier(nextCourierId, name, maxWeight, speed, salary);
-            couriers.Add(newCourier);
-            nextCourierId++;
-            Console.WriteLine($"Курьер нанят. ID: {newCourier.Id}");
+
+            foreach (Courier courier in couriers)
+            {
+                Console.WriteLine($"{courier.name} получил {courier.salary + courier.day_earned} руб.");
+                courier.day_earned = 0;
+            }
+            total_balance -= payment;
+            Console.WriteLine("День завершён, начался новый день");
         }
 
-        public void FireCourier(int courierId)
+
+        public void FireCourier(Courier courier)
         {
-            for (int i = 0; i < couriers.Count; i++)
+            lock (courier)
             {
-                if (couriers[i].Id == courierId)
+                if (!couriers.Contains(courier)) return;
+                decimal payment = courier.salary + courier.day_earned;
+                if (payment > total_balance)
                 {
-                    if (couriers[i].Status == CourierStatus.BUSY)
-                    {
-                        Console.WriteLine("Курьер сейчас в пути, уволить нельзя.");
-                        return;
-                    }
-
-                    foreach (Order order in couriers[i].assignedOrders)
-                    {
-                        order.Status = OrderStatus.PENDING;
-                    }
-
-                    couriers.RemoveAt(i);
-                    Console.WriteLine("Курьер уволен.");
+                    Console.WriteLine("Недостаточно денег для выплаты");
                     return;
                 }
-            }
 
-            Console.WriteLine("Курьер не найден.");
+
+                if (courier.current_order != null)
+                {
+                    courier.current_order.status = "WAITING";
+                    courier.current_order = null;
+                }
+                total_balance -= payment;
+                courier.day_earned = 0;
+                courier.status = "AVAILABLE";
+                couriers.Remove(courier);
+                Console.WriteLine($"Курьер {courier.name} уволен, выплачено {payment} руб.");
+            }
         }
 
 
-           
+        public void IncreaseSalary(Courier courier, decimal salary)
+        {
+            if (couriers.Contains(courier) && salary > courier.salary)
+            {
+                courier.salary = salary;
+                Console.WriteLine("Зарплата повышена");
+            }
+            else Console.WriteLine("Новая зарплата должна быть больше текущей");
+        }
+
+
+        public void UpdateCourierParameters(Courier courier, string name, decimal weight, decimal speed)
+        {
+            if (!couriers.Contains(courier) || courier.status == "BUSY" || courier.completed_orders == 0)
+            {
+                Console.WriteLine("Менять параметры можно после доставки, когда курьер свободен");
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(name) || weight <= 0 || speed <= 0)
+            {
+                Console.WriteLine("Некорректные параметры курьера");
+                return;
+            }
+            courier.name = name;
+            courier.weight = weight;
+            courier.speed = speed;
+            Console.WriteLine("Параметры изменены");
+        }
+
+
+        public void ShowOrders()
+        {
+            foreach (Order order in orders) Console.WriteLine(order);
+        }
+
+
+        public void ShowCompanyStatistics()
+        {
+            decimal salaries = 0;
+            int active = 0;
+            int delivered = 0;
+            int waiting = 0;
+
+
+            foreach (Courier courier in couriers) salaries += courier.salary;
+            foreach (Order order in orders)
+            {
+                if (order.status == "IN_DELIVERY") active++;
+                else if (order.status == "DELIVERED") delivered++;
+                else waiting++;
+            }
+
+
+            Console.WriteLine($"Траты на зарплаты за день: {salaries} руб.");
+            Console.WriteLine($"Баланс компании: {total_balance} руб.");
+            Console.WriteLine($"Курьеров: {couriers.Count}");
+            Console.WriteLine($"Заказов в пути: {active}, доставлено: {delivered}, ожидают: {waiting}");
+        }
+    }
+}
